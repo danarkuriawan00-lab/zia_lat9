@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Asesmen SDN 1 Gondang</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #0284c7;
+            --secondary-blue: #3b82f6;
+            --accent-green: #10b981;
+            --bg-gray: #f8fafc;
+        }
+
+        body {
+            background-color: #0f172a;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        /* Ambient glowing background decoration */
+        .bg-glow {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, rgba(0, 0, 0, 0) 70%);
+            top: -10%;
+            left: -10%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow-right {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.05) 0%, rgba(0, 0, 0, 0) 70%);
+            bottom: -10%;
+            right: -10%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            max-height: 850px;
+            background-color: #ffffff;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @media (min-width: 640px) {
+            .app-container {
+                height: 92vh;
+                border-radius: 28px;
+            }
+        }
+
+        .font-sahabat {
+            font-family: 'Montserrat', sans-serif;
+            letter-spacing: 0.12em;
+            background: linear-gradient(to bottom, #0f172a, #334155);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(1px 2px 2px rgba(0,0,0,0.1));
+        }
+
+        .btn-masuk {
+            background: linear-gradient(135deg, var(--accent-green) 0%, #059669 100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-masuk:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 20px -5px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-nav {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, #0369a1 100%);
+            border-radius: 14px;
+            color: white;
+            padding: 14px 22px;
+            font-weight: 600;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-nav:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 16px -4px rgba(2, 132, 199, 0.3);
+        }
+
+        .option-item {
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid #e2e8f0;
+            background-color: #ffffff;
+        }
+
+        .option-item:hover {
+            border-color: #cbd5e1;
+            background-color: #f8fafc;
+            transform: scale(1.01);
+        }
+
+        .selected-option {
+            background-color: #eff6ff !important;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 4px 12px -2px rgba(59, 130, 246, 0.15);
+        }
+
+        #loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(6px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            color: white;
+        }
+
+        .input-field {
+            background-color: #f8fafc;
+            color: #1e293b;
+            text-align: center;
+            font-weight: 600;
+            padding: 16px;
+            border-radius: 14px;
+            width: 100%;
+            border: 2px solid #e2e8f0;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary-blue);
+            background-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 24px;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 28px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes modalPop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Question Slide transition animation */
+        .slide-in {
+            animation: slideIn 0.25s ease-out;
+        }
+
+        @keyframes slideIn {
+            0% { transform: translateX(12px); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Custom Scrollbar for app container */
+        .app-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .app-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .app-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+<div class="bg-glow-right"></div>
+
+<div class="app-container p-6" id="app">
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+        <div class="animate-spin rounded-full h-16 w-16 border-4 border-blue-500 border-t-transparent mb-4"></div>
+        <p class="font-bold text-lg" id="loading-text">Memproses Data...</p>
+    </div>
+
+    <!-- Top Action Bar (Mute Toggle) -->
+    <div class="flex justify-end items-center absolute top-4 right-4 z-20">
+        <button id="sound-toggle-btn" onclick="toggleSound()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2.5 rounded-full transition-all flex items-center justify-center shadow-sm active:scale-95" title="Mute/Unmute">
+            <svg id="sound-icon-on" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+            </svg>
+            <svg id="sound-icon-off" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zm12.95 2.121l-3.536-3.536m0 0L11.464 10m3.536 3.536L18.536 10M15 13.536l-3.536 3.536"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="flex flex-col items-center justify-center h-full my-auto py-4">
+        <div class="mb-6 animate-bounce">
+            <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiUAgnz3M-C0b4aP4NCccOVpRTBjimetBgZhyphenhyphenkGcMIcG3YY7RhacnjOZFFonylLQGbQ0LQHR7n4cOk7XN8mDb9YmRrXgJi5q7yZCEEKpQ4CYuB9WaZLCNw35_qVPvcRTizOMvZXsYVqmAOSfxDv9bUmpB9z_-2G3ecR_C1CONgsQ5-5U5NA2B9rpU4zfJnZ/w200-h200/sdn%20gng%201.png" alt="Logo SDN 1 Gondang" class="w-28 h-28 object-contain">
+        </div>
+
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold text-slate-800 leading-tight uppercase">Selamat Datang</h1>
+            <h2 class="text-5xl font-black mb-3 font-sahabat uppercase tracking-wide">Sahabat</h2>
+            <p class="text-[10px] text-slate-500 font-bold tracking-widest uppercase px-4 leading-relaxed">
+                Sistem Asesmen Hasil Amanah Berprestasi Akurat & Terpercaya
+            </p>
+        </div>
+
+        <div class="w-full space-y-4">
+            <div>
+                <label class="block text-left text-xs font-bold text-slate-500 mb-1.5 uppercase ml-1">Nama Lengkap</label>
+                <input type="text" id="name" placeholder="NAMA LENGKAP SISWA" class="input-field uppercase">
+            </div>
+            <div>
+                <label class="block text-left text-xs font-bold text-slate-500 mb-1.5 uppercase ml-1">Nomor Absen</label>
+                <input type="number" id="absen" placeholder="CONTOH: 14" class="input-field">
+            </div>
+            <button onclick="startExam()" class="w-full py-4 mt-4 rounded-xl btn-masuk text-white font-bold text-lg shadow-lg uppercase tracking-wide active:scale-[0.98]">
+                Mulai Ujian
+            </button>
+        </div>
+        
+        <div class="mt-8 text-center">
+            <p class="text-[10px] text-slate-400 font-semibold uppercase">SDN 1 GONDANG - NGANJUK</p>
+        </div>
+    </div>
+
+    <!-- Exam Screen -->
+    <div id="exam-screen" class="hidden flex flex-col h-full">
+        <!-- Progress Bar & Top Navigation Info -->
+        <div class="w-full bg-slate-100 rounded-full h-2 mb-4">
+            <div id="progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div class="flex justify-between items-center mb-4">
+            <span class="bg-blue-600 text-white px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                Soal <span id="current-number">1</span> / <span id="total-questions">0</span>
+            </span>
+            
+            <div class="flex items-center gap-2">
+                <!-- Palette Icon Button to Toggle Grid -->
+                <button onclick="toggleGridModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-xl transition-all shadow-sm active:scale-90" title="Navigasi Soal">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                </button>
+                <div class="bg-slate-100 px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm">
+                    <svg class="w-4 h-4 text-slate-500 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span id="timer" class="text-slate-700 font-mono font-bold text-xs">00:00</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Active Question Container -->
+        <div class="flex-grow flex flex-col justify-between overflow-y-auto pr-1">
+            <div id="question-wrapper" class="slide-in">
+                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-5 mb-5 border-l-4 border-blue-500 shadow-sm">
+                    <p id="question-text" class="text-base font-bold text-slate-800 leading-relaxed">Memuat...</p>
+                </div>
+                <div id="options-container" class="space-y-3 mb-4"></div>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex justify-between items-center mt-4 pt-3 border-t border-slate-100 pb-2 gap-3">
+            <button onclick="prevQuestion()" id="prev-btn" class="btn-nav flex-1 opacity-50 active:scale-[0.97]" disabled>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+                KEMBALI
+            </button>
+            <button onclick="handleNext()" class="btn-nav flex-1 active:scale-[0.97]" id="next-btn">
+                LANJUT
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ALERT/NOTIFICATION MODAL -->
+<div id="alert-modal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+        </div>
+        <h3 id="alert-title" class="text-lg font-bold text-slate-800 mb-1">Informasi</h3>
+        <p id="alert-message" class="text-sm text-slate-500 mb-5 leading-relaxed">Pesan pemberitahuan.</p>
+        <button onclick="hideAlert()" class="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-sm tracking-wide transition-all uppercase active:scale-[0.97]">
+            Mengerti
+        </button>
+    </div>
+</div>
+
+<!-- EXAM CONFIRMATION MODAL -->
+<div id="confirm-modal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-800 mb-1">Kirim Jawaban?</h3>
+        <p id="confirm-warning-text" class="text-sm text-slate-500 mb-5 leading-relaxed">Pastikan semua pertanyaan sudah terisi dengan teliti.</p>
+        <div class="flex gap-3">
+            <button onclick="hideConfirm()" class="flex-1 py-3 border border-slate-200 rounded-xl font-bold text-sm text-slate-500 hover:bg-slate-50 transition-all uppercase active:scale-[0.97]">Batal</button>
+            <button onclick="finishExam()" class="flex-1 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold text-sm transition-all uppercase shadow-md shadow-emerald-100 active:scale-[0.97]">Kirim</button>
+        </div>
+    </div>
+</div>
+
+<!-- QUESTION NAVIGATOR GRID MODAL -->
+<div id="grid-modal" class="modal-overlay">
+    <div class="modal-content max-w-[420px] !p-5">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-base font-bold text-slate-800">Peta Navigasi Soal</h3>
+            <button onclick="toggleGridModal()" class="text-slate-400 hover:text-slate-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div class="grid grid-cols-5 gap-2 max-h-[280px] overflow-y-auto p-1 text-xs" id="grid-box-container">
+            <!-- Dynamically populated buttons -->
+        </div>
+        <div class="flex justify-between items-center mt-4 pt-3 border-t border-slate-100 text-[10px] text-slate-400 font-medium">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-md bg-blue-100 border border-blue-400 block"></span> Terisi</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-md bg-slate-50 border border-slate-200 block"></span> Belum</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-md bg-slate-800 block"></span> Aktif</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // URL Google Apps Script Anda
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbz1sq6Ks2rC3lIdcA3i9TRLPebUdny0st73zmcZXI7HVVSZ63hxJWsz3_rVOH3L0gdO/exec'; 
+
+const questions = [
+  // Bagian 1: Surah Al-Falaq & Al-Kausar
+  { id: 1, text: "Surah Al-Falaq diturunkan di kota...", options: [{id:'A', text:'Madinah'}, {id:'B', text:'Makkah'}, {id:'C', text:'Mesir'}], correct: 'B' },
+  { id: 2, text: "Nama Al-Falaq artinya adalah...", options: [{id:'A', text:'Pembukaan'}, {id:'B', text:'Nikmat yang banyak'}, {id:'C', text:'Waktu Subuh'}], correct: 'C' },
+  { id: 3, text: "Pesan pokok Surah Al-Falaq adalah perintah agar kita memohon perlindungan hanya kepada...", options: [{id:'A', text:'Allah SWT'}, {id:'B', text:'Malaikat'}, {id:'C', text:'Orang tua'}], correct: 'A' },
+  { id: 4, text: "Surah Al-Kausar terdiri dari ... ayat.", options: [{id:'A', text:'2'}, {id:'B', text:'3'}, {id:'C', text:'4'}], correct: 'B' },
+  { id: 5, text: "Al-Kausar artinya adalah...", options: [{id:'A', text:'Nikmat yang banyak'}, {id:'B', text:'Pertolongan'}, {id:'C', text:'Masa'}], correct: 'A' },
+  { id: 6, text: "Sebagai rasa syukur atas nikmat Allah dalam Surah Al-Kausar, kita diperintahkan untuk...", options: [{id:'A', text:'Puasa dan zakat'}, {id:'B', text:'Salat dan berkurban'}, {id:'C', text:'Berdagang'}], correct: 'B' },
+
+  // Bagian 2: Beriman Kepada Malaikat
+  { id: 7, text: "Malaikat adalah makhluk Allah yang diciptakan dari...", options: [{id:'A', text:'Nur (Cahaya)'}, {id:'B', text:'Api'}, {id:'C', text:'Tanah'}], correct: 'A' },
+  { id: 8, text: "Beriman kepada Malaikat adalah rukun iman yang ke...", options: [{id:'A', text:'1'}, {id:'B', text:'2'}, {id:'C', text:'3'}], correct: 'B' },
+  { id: 9, text: "Mengimani malaikat artinya...", options: [{id:'A', text:'Takut kepada malaikat'}, {id:'B', text:'Yakin dan percaya bahwa malaikat itu ada'}, {id:'C', text:'Meminta doa kepada malaikat'}], correct: 'B' },
+  { id: 10, text: "Malaikat yang bertugas menyampaikan wahyu adalah...", options: [{id:'A', text:'Jibril'}, {id:'B', text:'Mikail'}, {id:'C', text:'Israfil'}], correct: 'A' },
+  { id: 11, text: "Malaikat Mikail bertugas untuk...", options: [{id:'A', text:'Meniup sangkakala'}, {id:'B', text:'Membagi rezeki dan hujan'}, {id:'C', text:'Mencabut nyawa'}], correct: 'B' },
+  { id: 12, text: "Tugas Malaikat Atid adalah mencatat amal...", options: [{id:'A', text:'Baik'}, {id:'B', text:'Buruk'}, {id:'C', text:'Biasa saja'}], correct: 'B' },
+  { id: 13, text: "Malaikat yang bertugas menjaga pintu surga adalah...", options: [{id:'A', text:'Malik'}, {id:'B', text:'Ridwan'}, {id:'C', text:'Munkar'}], correct: 'B' },
+  { id: 14, text: "Salah satu ciri anak yang beriman kepada malaikat adalah...", options: [{id:'A', text:'Selalu berbuat baik karena merasa diawasi Allah'}, {id:'B', text:'Berbuat baik jika dilihat guru saja'}, {id:'C', text:'Malas belajar'}], correct: 'A' },
+  { id: 15, text: "Malaikat adalah makhluk yang selalu ... kepada Allah.", options: [{id:'A', text:'Ingkar'}, {id:'B', text:'Taat'}, {id:'C', text:'Marah'}], correct: 'B' },
+
+  // Bagian 3: Gaya Hidup Bersih, Rapi, dan Teratur
+  { id: 16, text: "Kebersihan adalah sebagian dari...", options: [{id:'A', text:'Kekayaan'}, {id:'B', text:'Iman'}, {id:'C', text:'Kepandaian'}], correct: 'B' },
+  { id: 17, text: "Menjaga kebersihan badan dilakukan dengan cara...", options: [{id:'A', text:'Mandi dua kali sehari'}, {id:'B', text:'Mengganti baju seminggu sekali'}, {id:'C', text:'Memakai parfum yang banyak'}], correct: 'A' },
+  { id: 18, text: "Contoh gaya hidup rapi di sekolah adalah...", options: [{id:'A', text:'Membuang sampah sembarangan'}, {id:'B', text:'Memasukkan baju ke dalam celana/rok sesuai aturan'}, {id:'C', text:'Mencoret-coret meja'}], correct: 'B' },
+  { id: 19, text: "Manfaat hidup teratur adalah...", options: [{id:'A', text:'Membuat kita lelah'}, {id:'B', text:'Pekerjaan selesai tepat waktu dan hati tenang'}, {id:'C', text:'Dijauhi teman'}], correct: 'B' },
+  { id: 20, text: "Meletakkan sepatu di rak setelah pulang sekolah adalah contoh gaya hidup...", options: [{id:'A', text:'Boros'}, {id:'B', text:'Teratur dan rapi'}, {id:'C', text:'Mewah'}], correct: 'B' },
+
+  // Bagian 4: Dzikir dan Doa Setelah Salat
+  { id: 21, text: "Mengingat Allah dengan lisan maupun hati disebut...", options: [{id:'A', text:'Tadarus'}, {id:'B', text:'Dzikir'}, {id:'C', text:'Sedekah'}], correct: 'B' },
+  { id: 22, text: "Kalimat Subhanallah disebut juga bacaan...", options: [{id:'A', text:'Tasbih'}, {id:'B', text:'Tahmid'}, {id:'C', text:'Takbir'}], correct: 'A' },
+  { id: 23, text: "Ucapan Alhamdulillah digunakan untuk...", options: [{id:'A', text:'Meminta izin'}, {id:'B', text:'Bersyukur atas nikmat Allah'}, {id:'C', text:'Meminta maaf'}], correct: 'B' },
+  { id: 24, text: "Salah satu hikmah sering berdzikir adalah...", options: [{id:'A', text:'Hati menjadi tenang'}, {id:'B', text:'Menjadi cepat kaya'}, {id:'C', text:'Dipuji orang lain'}], correct: 'A' },
+  { id: 25, text: "Berdoa kepada Allah sebaiknya dilakukan dengan perasaan...", options: [{id:'A', text:'Terpaksa'}, {id:'B', text:'Main-main'}, {id:'C', text:'Rendah hati dan tulus'}], correct: 'C' },
+  { id: 26, text: "Setelah selesai salat fardu, kita disunnahkan untuk...", options: [{id:'A', text:'Berdzikir dan berdoa'}, {id:'B', text:'Langsung tidur'}, {id:'C', text:'Bermain HP'}], correct: 'A' },
+  { id: 27, text: "Bacaan Astaghfirullahal 'adzim disebut...", options: [{id:'A', text:'Tahmid'}, {id:'B', text:'Istighfar'}, {id:'C', text:'Takbir'}], correct: 'B' },
+  { id: 28, text: "Arti dari kalimat Allahu Akbar adalah...", options: [{id:'A', text:'Allah Maha Penyayang'}, {id:'B', text:'Allah Maha Besar'}, {id:'C', text:'Allah Maha Suci'}], correct: 'B' },
+  { id: 29, text: "Membaca doa setelah salat hukumnya adalah...", options: [{id:'A', text:'Wajib'}, {id:'B', text:'Sunnah'}, {id:'C', text:'Haram'}], correct: 'B' },
+  { id: 30, text: "Kita memohon ampunan dosa untuk kedua orang tua dalam doa karena...", options: [{id:'A', text:'Perintah teman'}, {id:'B', text:'Bentuk bakti anak kepada orang tua'}, {id:'C', text:'Agar diberi uang saku'}], correct: 'B' },
+
+  // Bagian 5: Pendalaman Al-Falaq & Al-Kausar
+  { id: 31, text: "Surah Al-Falaq adalah surah ke-... dalam Al-Qur'an.", options: [{id:'A', text:'112'}, {id:'B', text:'113'}, {id:'C', text:'114'}], correct: 'B' },
+  { id: 32, text: "Dalam surah Al-Falaq, kita berlindung dari kejahatan makhluk dan kejahatan malam apabila telah...", options: [{id:'A', text:'Terang benderang'}, {id:'B', text:'Gelap gulita'}, {id:'C', text:'Muncul matahari'}], correct: 'B' },
+  { id: 33, text: "Surah Al-Kausar adalah surah yang paling ... di dalam Al-Qur'an.", options: [{id:'A', text:'Panjang'}, {id:'B', text:'Pendek'}, {id:'C', text:'Sulit'}], correct: 'B' },
+  { id: 34, text: "Ayat kedua Surah Al-Kausar berbunyi Fashalli lirabbika...", options: [{id:'A', text:'Wanhar'}, {id:'B', text:'Walyasrif'}, {id:'C', text:'Walfath'}], correct: 'A' },
+  { id: 35, text: "\"Sesungguhnya orang-orang yang membencimu dialah yang terputus\". Ini adalah arti Surah Al-Kausar ayat ke-...", options: [{id:'A', text:'1'}, {id:'B', text:'2'}, {id:'C', text:'3'}], correct: 'C' },
+
+  // Bagian 6: Pendalaman Malaikat & Tugasnya
+  { id: 36, text: "Malaikat yang bertugas meniup sangkakala pada hari kiamat adalah...", options: [{id:'A', text:'Izrail'}, {id:'B', text:'Israfil'}, {id:'C', text:'Mikail'}], correct: 'B' },
+  { id: 37, text: "Malaikat Izrail memiliki tugas yang sangat berat, yaitu...", options: [{id:'A', text:'Mencabut nyawa'}, {id:'B', text:'Menjaga neraka'}, {id:'C', text:'Menurunkan hujan'}], correct: 'A' },
+  { id: 38, text: "Saat di dalam kubur, manusia akan ditanya oleh Malaikat...", options: [{id:'A', text:'Malik dan Ridwan'}, {id:'B', text:'Munkar dan Nakir'}, {id:'C', text:'Raqib dan Atid'}], correct: 'B' },
+  { id: 39, text: "Malaikat yang bertugas mencatat amal baik manusia adalah...", options: [{id:'A', text:'Raqib'}, {id:'B', text:'Atid'}, {id:'C', text:'Jibril'}], correct: 'A' },
+  { id: 40, text: "Malaikat penjaga pintu Neraka yang sangat tegas bernama...", options: [{id:'A', text:'Ridwan'}, {id:'B', text:'Malik'}, {id:'C', text:'Izrail'}], correct: 'B' },
+  { id: 41, text: "Berbeda dengan manusia, Malaikat adalah makhluk yang tidak memiliki...", options: [{id:'A', text:'Sayap'}, {id:'B', text:'Nafsu dan rasa lapar'}, {id:'C', text:'Tugas'}], correct: 'B' },
+  { id: 42, text: "Anak yang beriman kepada malaikat tidak akan berbohong meskipun tidak ada orang tua, karena ia tahu diawasi oleh malaikat...", options: [{id:'A', text:'Raqib dan Atid'}, {id:'B', text:'Jibril dan Mikail'}, {id:'C', text:'Munkar dan Nakir'}], correct: 'A' },
+
+  // Bagian 7: Gaya Hidup & Adab
+  { id: 43, text: "Merapikan tempat tidur segera setelah bangun pagi adalah ciri anak yang...", options: [{id:'A', text:'Malas'}, {id:'B', text:'Teratur'}, {id:'C', text:'Manja'}], correct: 'B' },
+  { id: 44, text: "Lingkungan yang bersih akan membuat kita terhindar dari...", options: [{id:'A', text:'Penyakit'}, {id:'B', text:'Pujian'}, {id:'C', text:'Teman'}], correct: 'A' },
+  { id: 45, text: "Sebelum mulai belajar, sebaiknya kita menjaga kerapian meja agar...", options: [{id:'A', text:'Bisa bermain'}, {id:'B', text:'Belajar menjadi nyaman dan konsentrasi'}, {id:'C', text:'Dilihat ibu'}], correct: 'B' },
+
+  // Bagian 8: Dzikir & Doa Setelah Salat
+  { id: 46, text: "Bacaan Tahmid adalah...", options: [{id:'A', text:'Allahu Akbar'}, {id:'B', text:'Alhamdulillah'}, {id:'C', text:'Subhanallah'}], correct: 'B' },
+  { id: 47, text: "Berdzikir sebaiknya dilakukan dengan suara yang...", options: [{id:'A', text:'Lembut dan khusyuk'}, {id:'B', text:'Berteriak-teriak'}, {id:'C', text:'Sangat cepat agar selesai'}], correct: 'A' },
+  { id: 48, text: "\"Ya Allah, ampunilah dosaku dan dosa kedua orang tuaku...\" adalah potongan doa...", options: [{id:'A', text:'Sebelum makan'}, {id:'B', text:'Untuk orang tua'}, {id:'C', text:'Masuk kamar mandi'}], correct: 'B' },
+  { id: 49, text: "Arti dari bacaan Tasbih (Subhanallah) adalah...", options: [{id:'A', text:'Allah Maha Besar'}, {id:'B', text:'Segala puji bagi Allah'}, {id:'C', text:'Maha Suci Allah'}], correct: 'C' },
+  { id: 50, text: "Doa Sapu Jagad (Rabbana atina fid-dunya hasanah...) berisi permohonan keselamatan di...", options: [{id:'A', text:'Dunia saja'}, {id:'B', text:'Akhirat saja'}, {id:'C', text:'Dunia dan Akhirat'}], correct: 'C' }
+];
+    let currentQuestionIndex = 0;
+    let userAnswers = {};
+    let userData = { name: '', absen: '' };
+    let startTime;
+    let timerInterval;
+    let isSoundMuted = false;
+
+    // PROCEDURAL AUDIO SYNTH UTILITY (Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playBeep(type) {
+        if (isSoundMuted) return;
+        try {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'success') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.4);
+            } else if (type === 'alert') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(110, audioCtx.currentTime + 0.25);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.25);
+            }
+        } catch (e) {
+            console.log("Audio API tidak didukung browser ini: ", e);
+        }
+    }
+
+    // Toggle Audio Mode
+    function toggleSound() {
+        isSoundMuted = !isSoundMuted;
+        const iconOn = document.getElementById('sound-icon-on');
+        const iconOff = document.getElementById('sound-icon-off');
+        if (isSoundMuted) {
+            iconOn.classList.add('hidden');
+            iconOff.classList.remove('hidden');
+        } else {
+            iconOn.classList.remove('hidden');
+            iconOff.classList.add('hidden');
+            playBeep('click');
+        }
+    }
+
+    // Custom Alert Utilities
+    function showAlert(title, message) {
+        playBeep('alert');
+        document.getElementById('alert-title').innerText = title;
+        document.getElementById('alert-message').innerText = message;
+        document.getElementById('alert-modal').style.display = 'flex';
+    }
+
+    // Hide Alert
+    function hideAlert() {
+        playBeep('click');
+        document.getElementById('alert-modal').style.display = 'none';
+    }
+
+    // Toggle Grid Navigator Modal
+    function toggleGridModal() {
+        playBeep('click');
+        const gridModal = document.getElementById('grid-modal');
+        if (gridModal.style.display === 'flex') {
+            gridModal.style.display = 'none';
+        } else {
+            renderGridPalette();
+            gridModal.style.display = 'flex';
+        }
+    }
+
+    // Populate Navigation Grid Numbers
+    function renderGridPalette() {
+        const container = document.getElementById('grid-box-container');
+        container.innerHTML = '';
+        
+        questions.forEach((q, idx) => {
+            const btn = document.createElement('button');
+            const isSelected = userAnswers[idx] !== undefined;
+            const isActive = currentQuestionIndex === idx;
+
+            btn.innerText = idx + 1;
+            
+            let btnClass = "py-3 rounded-xl font-bold text-center transition-all active:scale-90 ";
+            if (isActive) {
+                btnClass += "bg-slate-800 text-white shadow-md ring-2 ring-slate-400";
+            } else if (isSelected) {
+                btnClass += "bg-blue-100 text-blue-700 border border-blue-300 hover:bg-blue-200";
+            } else {
+                btnClass += "bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100";
+            }
+
+            btn.className = btnClass;
+            btn.onclick = () => {
+                jumpToQuestion(idx);
+                toggleGridModal();
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function jumpToQuestion(index) {
+        playBeep('click');
+        currentQuestionIndex = index;
+        renderQuestion();
+    }
+
+    function startExam() {
+        userData.name = document.getElementById('name').value.trim();
+        userData.absen = document.getElementById('absen').value.trim();
+
+        if (!userData.name || !userData.absen) {
+            showAlert("Isi Identitas", "Harap isi nama lengkap dan nomor absen dengan benar!");
+            return;
+        }
+
+        playBeep('success');
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('exam-screen').classList.remove('hidden');
+        document.getElementById('total-questions').innerText = questions.length;
+        
+        startTime = new Date();
+        timerInterval = setInterval(updateTimer, 1000);
+        renderQuestion();
+    }
+
+    function updateTimer() {
+        const diff = Math.floor((new Date() - startTime) / 1000);
+        const m = Math.floor(diff / 60).toString().padStart(2, '0');
+        const s = (diff % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = `${m}:${s}`;
+    }
+
+    function renderQuestion() {
+        const q = questions[currentQuestionIndex];
+        document.getElementById('current-number').innerText = currentQuestionIndex + 1;
+        document.getElementById('question-text').innerText = q.text;
+        document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+
+        // Smooth slide-in transition
+        const qWrapper = document.getElementById('question-wrapper');
+        qWrapper.classList.remove('slide-in');
+        void qWrapper.offsetWidth; // Force Reflow
+        qWrapper.classList.add('slide-in');
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        q.options.forEach(opt => {
+            const isSelected = userAnswers[currentQuestionIndex] === opt.id;
+            const div = document.createElement('div');
+            div.className = `option-item p-4 rounded-xl font-medium flex items-center shadow-sm active:scale-[0.98] ${isSelected ? 'selected-option' : ''}`;
+            div.innerHTML = `
+                <div class="w-8 h-8 rounded-full flex items-center justify-center mr-3 text-xs font-bold transition-all ${isSelected ? 'bg-blue-600 text-white scale-110' : 'bg-slate-100 text-slate-500'}">
+                    ${opt.id}
+                </div>
+                <span class="text-sm text-slate-700 font-semibold leading-relaxed">${opt.text}</span>
+            `;
+            div.onclick = () => { 
+                playBeep('click');
+                userAnswers[currentQuestionIndex] = opt.id; 
+                renderQuestion(); 
+            };
+            container.appendChild(div);
+        });
+
+        document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
+        document.getElementById('prev-btn').style.opacity = currentQuestionIndex === 0 ? '0.5' : '1';
+        
+        const nextBtn = document.getElementById('next-btn');
+        if (currentQuestionIndex === questions.length - 1) {
+            nextBtn.innerHTML = `SELESAI <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>`;
+            nextBtn.classList.add('bg-gradient-to-r', 'from-emerald-600', 'to-teal-600');
+        } else {
+            nextBtn.innerHTML = `LANJUT <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>`;
+            nextBtn.classList.remove('bg-gradient-to-r', 'from-emerald-600', 'to-teal-600');
+        }
+    }
+
+    function handleNext() {
+        playBeep('click');
+        if (currentQuestionIndex < questions.length - 1) {
+            currentQuestionIndex++;
+            renderQuestion();
+        } else {
+            // Count completed questions
+            const answeredCount = Object.keys(userAnswers).length;
+            const warningText = document.getElementById('confirm-warning-text');
+            
+            if (answeredCount < questions.length) {
+                warningText.innerHTML = `<span class="text-rose-500 font-bold">Perhatian:</span> Kamu baru menjawab <b>${answeredCount}</b> dari <b>${questions.length}</b> soal. Pastikan semua soal terisi!`;
+            } else {
+                warningText.innerHTML = "Luar biasa! Semua pertanyaan sudah kamu jawab. Tekan KIRIM untuk mengumpulkan.";
+            }
+            
+            document.getElementById('confirm-modal').style.display = 'flex';
+        }
+    }
+
+    function prevQuestion() {
+        playBeep('click');
+        if (currentQuestionIndex > 0) {
+            currentQuestionIndex--;
+            renderQuestion();
+        }
+    }
+
+    function hideConfirm() { 
+        playBeep('click');
+        document.getElementById('confirm-modal').style.display = 'none'; 
+    }
+
+    async function finishExam() {
+        hideConfirm();
+        clearInterval(timerInterval);
+        document.getElementById('loading-text').innerText = "Mengirim Nilai Anda...";
+        document.getElementById('loading-overlay').style.display = 'flex';
+
+        let correct = 0;
+        questions.forEach((q, i) => { if (userAnswers[i] === q.correct) correct++; });
+        const score = Math.round((correct / questions.length) * 100);
+
+        const payload = new URLSearchParams();
+        payload.append('timestamp', new Date().toLocaleString());
+        payload.append('nama', userData.name);
+        payload.append('absen', userData.absen);
+        payload.append('skor', score);
+        payload.append('durasi', document.getElementById('timer').innerText);
+
+        try {
+            await fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: payload });
+            showResult(score, correct);
+        } catch (e) {
+            // Safe fallback in case of no internet/connection blocks
+            showResult(score, correct);
+        } finally {
+            document.getElementById('loading-overlay').style.display = 'none';
+        }
+    }
+
+    function showResult(score, correct) {
+        playBeep('success');
+        document.getElementById('exam-screen').innerHTML = `
+            <div class="flex flex-col items-center justify-center text-center h-full py-4 animate-fade-in my-auto overflow-y-auto">
+                <div class="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mb-4 border border-emerald-100 shadow-inner">
+                    <svg class="w-8 h-8 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <h1 class="text-xl font-black text-slate-800 mb-0.5 tracking-wide">UJIAN SELESAI</h1>
+                <p class="text-[10px] text-slate-400 font-bold uppercase mb-4">${userData.name} • Absen ${userData.absen}</p>
+                
+                <div class="relative flex items-center justify-center mb-6">
+                    <span class="absolute w-24 h-24 bg-blue-50 rounded-full -z-10 animate-ping opacity-25"></span>
+                    <div class="text-6xl font-black text-blue-600 font-sahabat filter drop-shadow-md">${score}</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 w-full mb-4">
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase mb-1">Jawaban Benar</div>
+                        <div class="text-xl font-bold text-emerald-500">${correct}</div>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase mb-1">Jawaban Salah</div>
+                        <div class="text-xl font-bold text-rose-400">${questions.length - correct}</div>
+                    </div>
+                </div>
+
+                <div class="w-full space-y-2 mb-4">
+                    <button onclick="reviewAnswers()" class="w-full py-3.5 border-2 border-slate-200 text-slate-700 bg-white rounded-xl font-bold text-xs tracking-wider uppercase transition-all hover:bg-slate-50 active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm">
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                        Tinjau Jawaban (Review)
+                    </button>
+                    
+                    <button onclick="location.reload()" class="btn-nav w-full py-3.5 text-xs tracking-wider font-bold uppercase shadow-md shadow-blue-100 active:scale-[0.98]">
+                        Kembali Ke Menu Utama
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    // REVIEW MODE: Dynamic scrollable list displaying full validation of answers
+    function reviewAnswers() {
+        playBeep('click');
+        let htmlReview = `
+            <div class="flex flex-col h-full animate-fade-in text-left">
+                <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
+                    <h2 class="font-bold text-slate-800 text-base">Hasil Tinjauan Jawaban</h2>
+                    <button onclick="location.reload()" class="text-xs font-bold text-blue-600 hover:underline uppercase">Selesai</button>
+                </div>
+                <div class="flex-grow overflow-y-auto space-y-4 pr-1 max-h-[580px]">
+        `;
+
+        questions.forEach((q, i) => {
+            const isCorrect = userAnswers[i] === q.correct;
+            const chosenText = q.options.find(o => o.id === userAnswers[i])?.text || '<span class="text-rose-500 font-bold italic">Belum diisi / Terlewati</span>';
+            const correctText = q.options.find(o => o.id === q.correct).text;
+
+            htmlReview += `
+                <div class="p-4 rounded-xl border ${isCorrect ? 'border-emerald-100 bg-emerald-50/50' : 'border-rose-100 bg-rose-50/50'} space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-xs font-bold ${isCorrect ? 'text-emerald-700 bg-emerald-100' : 'text-rose-700 bg-rose-100'} px-2.5 py-0.5 rounded-full">
+                            Soal ${i + 1}
+                        </span>
+                        <span class="text-xs font-bold ${isCorrect ? 'text-emerald-600' : 'text-rose-500'}">
+                            ${isCorrect ? 'BENAR ✓' : 'SALAH ✗'}
+                        </span>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-800 leading-relaxed">${q.text}</p>
+                    <div class="text-[11px] space-y-1 mt-2 pt-2 border-t border-dashed ${isCorrect ? 'border-emerald-200' : 'border-rose-200'}">
+                        <div>
+                            <span class="text-slate-400 font-medium">Jawabanmu:</span> 
+                            <span class="${isCorrect ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}">${userAnswers[i] ? userAnswers[i] + '. ' : ''}${chosenText}</span>
+                        </div>
+                        ${!isCorrect ? `
+                        <div>
+                            <span class="text-slate-400 font-medium">Kunci Jawaban:</span> 
+                            <span class="text-emerald-700 font-bold">${q.correct}. ${correctText}</span>
+                        </div>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+
+        htmlReview += `
+                </div>
+                <button onclick="location.reload()" class="btn-nav w-full py-3.5 mt-4 text-xs tracking-wider font-bold uppercase shadow-md shadow-blue-100 active:scale-[0.98]">
+                    Selesai &amp; Kembali Utama
+                </button>
+            </div>
+        `;
+
+        document.getElementById('exam-screen').innerHTML = htmlReview;
+    }
+</script>
+</body>
+</html>
